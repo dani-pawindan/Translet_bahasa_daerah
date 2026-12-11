@@ -1,6 +1,127 @@
+const $ = id => document.getElementById(id);
+
+const codes = {
+  jv: "jv-ID",
+  su: "su-ID",
+  "id-x-betawi": "id-ID",
+  min: "id-ID",
+  ban: "id-ID",
+  "ban-x-bali": "id-ID",
+  mad: "id-ID",
+  bbc: "id-ID",
+  bug: "id-ID",
+  ace: "id-ID",
+  mak: "id-ID"
+};
+
+let rec = null;
+let active = false;
+let lastTranslation = "";
+
+let items = [];
+try {
+  items = JSON.parse(
+    localStorage.getItem("originVoiceHistory") || "[]"
+  );
+} catch (e) {
+  items = [];
+}
+
+const apiBase = "";
+
+function renderHistory() {
+  const h = $("history");
+  h.innerHTML = "";
+
+  if (!items.length) {
+    h.textContent = "Belum ada riwayat.";
+    return;
+  }
+
+  items.slice(0, 10).forEach(x => {
+    const d = document.createElement("div");
+    d.className = "entry";
+
+    const b = document.createElement("b");
+    b.textContent = x.heard;
+
+    const p = document.createElement("div");
+    p.textContent = x.translation;
+
+    d.append(b, p);
+    h.append(d);
+  });
+}
+
+function save(h, t) {
+  items.unshift({ heard: h, translation: t });
+  items = items.slice(0, 30);
+
+  localStorage.setItem(
+    "originVoiceHistory",
+    JSON.stringify(items)
+  );
+
+  renderHistory();
+}
+
+async function translate(text) {
+  $("translated").textContent = "Sedang menerjemahkan…";
+
+  try {
+    const r = await fetch(apiBase + "/api/translate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        text,
+        source: $("language").value === "auto"
+          ? "auto"
+          : $("language").value,
+        target: "id"
+      })
+    });
+
+    const d = await r.json();
+
+    if (!r.ok) {
+      throw Error(d.error || "Layanan terjemahan belum tersedia");
+    }
+
+    lastTranslation = d.translation;
+    $("translated").textContent = lastTranslation;
+    $("speak").disabled = !lastTranslation;
+
+    if (lastTranslation) save(text, lastTranslation);
+
+  } catch (e) {
+    $("translated").textContent =
+      "Ucapan sudah tertangkap, tetapi layanan terjemahan belum tersedia.";
+
+    lastTranslation = "";
+    $("speak").disabled = true;
+    $("notice").textContent = e.message;
+  }
+}
+
+function setActive(v) {
+  active = v;
+
+  $("mic").classList.toggle("active", v);
+  $("bars").classList.toggle("active", v);
+
+  $("status").textContent =
+    v ? "Mikrofon aktif" : "Siap mendengarkan";
+
+  $("micLabel").textContent =
+    v ? "Sedang mendengarkan…" : "Tekan untuk berbicara";
+}
 
 function start() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SR =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   if (!SR) {
     $("notice").textContent =
@@ -10,7 +131,6 @@ function start() {
 
   rec = new SR();
 
-  // Tes awal menggunakan Bahasa Indonesia
   rec.lang = "id-ID";
   rec.continuous = false;
   rec.interimResults = false;
@@ -21,7 +141,7 @@ function start() {
     setActive(true);
   };
 
-  rec.onresult = (e) => {
+  rec.onresult = e => {
     const text = e.results[0][0].transcript.trim();
 
     if (text) {
@@ -30,11 +150,9 @@ function start() {
     }
   };
 
-  rec.onerror = (e) => {
-    if (e.error !== "aborted") {
-      $("notice").textContent =
-        "Kesalahan mikrofon: " + e.error;
-    }
+  rec.onerror = e => {
+    $("notice").textContent =
+      "Kesalahan pengenalan suara: " + e.error;
     setActive(false);
   };
 
@@ -49,3 +167,57 @@ function start() {
     setActive(false);
   }
 }
+
+// Tombol mikrofon
+$("mic").addEventListener("click", () => {
+  if (active) {
+    try {
+      rec.stop();
+    } catch (e) {}
+    setActive(false);
+  } else {
+    start();
+  }
+});
+
+// Tombol suara hasil terjemahan
+$("speak").onclick = () => {
+  if (!lastTranslation || !window.speechSynthesis) return;
+
+  speechSynthesis.cancel();
+
+  const u = new SpeechSynthesisUtterance(lastTranslation);
+  u.lang = "id-ID";
+  u.rate = 0.95;
+
+  speechSynthesis.speak(u);
+};
+
+// Tombol hapus ucapan
+$("clear").onclick = () => {
+  $("heard").textContent =
+    "Ucapan yang dikenali akan muncul di sini…";
+
+  $("translated").textContent =
+    "Terjemahan akan muncul di sini.";
+
+  lastTranslation = "";
+  $("speak").disabled = true;
+};
+
+// Hapus riwayat
+$("clearHistory").onclick = () => {
+  items = [];
+  localStorage.removeItem("originVoiceHistory");
+  renderHistory();
+};
+
+// Pilihan bahasa
+$("language").onchange = () => {
+  $("notice").textContent =
+    "Bahasa dipilih: " +
+    $("language").selectedOptions[0].text +
+    ". Dukungan pengenalan suara bergantung pada browser.";
+};
+
+renderHistory();
