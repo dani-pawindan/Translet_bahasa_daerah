@@ -1,36 +1,91 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071c1a"><title>ORIGIN TRANSLATE</title>
-<link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071c1a">
+  <title>ORIGIN TRANSLATE</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="app">
-<header><div class="logo">O</div><div><b>ORIGIN <span>TRANSLATE</span></b><small>LIVE VOICE TRANSLATOR</small></div><label class="live">● LIVE</label></header>
-<section class="intro"><small>PAHAMI SETIAP PERCAKAPAN</small><h1>Bahasa berbeda,<br><em>tetap terhubung.</em></h1><p>Dengarkan percakapan bahasa daerah dan tampilkan terjemahannya dalam Bahasa Indonesia.</p></section>
-<section class="panel">
-<label for="language">BAHASA SUMBER</label>
-<select id="language">
-<option value="auto">Deteksi otomatis (eksperimental)</option>
-<option value="jv">Jawa</option><option value="su">Sunda</option><option value="id-x-betawi">Betawi</option><option value="min">Minangkabau</option><option value="ban">Banjar</option><option value="ban-x-bali">Bali</option><option value="mad">Madura</option><option value="bbc">Batak (varietas perlu dipilih)</option><option value="bug">Bugis</option><option value="ace">Aceh</option><option value="mak">Makassar</option>
-</select>
-<div class="to">↓</div><div class="target"><small>BAHASA TUJUAN</small><b>🇮🇩 Bahasa Indonesia</b></div>
-</section>
-<section class="listen panel">
-<div id="status" class="status">Siap mendengarkan</div>
-<button id="mic" class="mic" aria-label="Mulai atau hentikan mikrofon">🎙</button>
-<b id="micLabel">Tekan untuk berbicara</b><small>Izinkan akses mikrofon saat diminta browser.</small>
-<div id="bars" class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-</section>
-<section class="panel">
-<div class="heading">UCAPAN TERDETEKSI <button id="clear">Hapus</button></div>
-<p id="heard" class="heard">Ucapan yang dikenali akan muncul di sini…</p>
-<div class="heading border">HASIL BAHASA INDONESIA <button id="speak" disabled>🔊 Dengarkan</button></div>
-<p id="translated" class="translated">Terjemahan akan muncul di sini.</p>
-<div id="notice" class="notice">Pilih bahasa secara manual untuk hasil pengenalan suara yang lebih tepat. Mode deteksi otomatis masih eksperimental.</div>
-</section>
-<section class="panel"><div class="heading">RIWAYAT <button id="clearHistory">Bersihkan</button></div><div id="history" class="history">Belum ada riwayat.</div></section>
-<footer>ORIGIN TRANSLATE • VOICE EDITION</footer>
-</main><script src="app.js"></script>
-</body></html>
+  <main class="app">
+    <header>
+      <div class="logo" aria-hidden="true">O</div>
+      <div>
+        <b>ORIGIN <span>TRANSLATE</span></b>
+        <small>LIVE VOICE TRANSLATOR</small>
+      </div>
+      <span id="liveBadge" class="live" role="status" aria-live="polite">● LIVE</span>
+    </header>
+
+    <section class="intro">
+      <small>PAHAMI SETIAP PERCAKAPAN</small>
+      <h1>Bahasa berbeda,<br><em>tetap terhubung.</em></h1>
+      <p>Dengarkan percakapan bahasa daerah dan tampilkan terjemahannya dalam Bahasa Indonesia.</p>
+    </section>
+
+    <section class="panel" aria-label="Pengaturan bahasa">
+      <label for="language">BAHASA SUMBER</label>
+      <select id="language" name="language">
+        <option value="auto">Deteksi otomatis (eksperimental)</option>
+        <option value="jv">Jawa</option>
+        <option value="su">Sunda</option>
+        <option value="id-x-betawi">Betawi</option>
+        <option value="min">Minangkabau</option>
+        <option value="ban">Banjar</option>
+        <option value="ban-x-bali">Bali</option>
+        <option value="mad">Madura</option>
+        <option value="bbc">Batak Toba (pilih varietas)</option>
+        <option value="bug">Bugis</option>
+        <option value="ace">Aceh</option>
+        <option value="mak">Makassar</option>
+      </select>
+      <div class="to" aria-hidden="true">↓</div>
+      <div class="target">
+        <small>BAHASA TUJUAN</small>
+        <b>🇮🇩 Bahasa Indonesia</b>
+      </div>
+    </section>
+
+    <section class="listen panel" aria-label="Kontrol perekaman suara">
+      <div id="status" class="status" role="status" aria-live="polite">Siap mendengarkan</div>
+      <button id="mic" class="mic" type="button" aria-label="Mulai atau hentikan mikrofon" aria-pressed="false">🎙</button>
+      <b id="micLabel">Tekan untuk berbicara</b>
+      <small>Izinkan akses mikrofon saat diminta browser.</small>
+      <div id="bars" class="bars" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Hasil transkripsi dan terjemahan">
+      <div class="heading">
+        <span>UCAPAN TERDETEKSI</span>
+        <button id="clear" type="button">Hapus</button>
+      </div>
+      <p id="heard" class="heard" aria-live="polite">Ucapan yang dikenali akan muncul di sini…</p>
+
+      <div class="heading border">
+        <span>HASIL BAHASA INDONESIA</span>
+        <button id="speak" type="button" disabled>🔊 Dengarkan</button>
+      </div>
+      <p id="translated" class="translated" aria-live="polite">Terjemahan akan muncul di sini.</p>
+
+      <div id="notice" class="notice">
+        Pilih bahasa secara manual untuk hasil pengenalan suara yang lebih tepat. Mode deteksi otomatis masih eksperimental.
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Riwayat terjemahan">
+      <div class="heading">
+        <span>RIWAYAT</span>
+        <button id="clearHistory" type="button">Bersihkan</button>
+      </div>
+      <div id="history" class="history">Belum ada riwayat.</div>
+    </section>
+
+    <footer>ORIGIN TRANSLATE • VOICE EDITION</footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
