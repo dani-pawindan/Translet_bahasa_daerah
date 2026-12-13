@@ -1,4 +1,4 @@
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
 const codes = {
   jv: "jv-ID",
@@ -20,9 +20,7 @@ let lastTranslation = "";
 
 let items = [];
 try {
-  items = JSON.parse(
-    localStorage.getItem("originVoiceHistory") || "[]"
-  );
+  items = JSON.parse(localStorage.getItem("originVoiceHistory") || "[]");
 } catch (e) {
   items = [];
 }
@@ -38,7 +36,7 @@ function renderHistory() {
     return;
   }
 
-  items.slice(0, 10).forEach(x => {
+  items.slice(0, 10).forEach((x) => {
     const d = document.createElement("div");
     d.className = "entry";
 
@@ -57,44 +55,47 @@ function save(h, t) {
   items.unshift({ heard: h, translation: t });
   items = items.slice(0, 30);
 
-  localStorage.setItem(
-    "originVoiceHistory",
-    JSON.stringify(items)
-  );
-
+  localStorage.setItem("originVoiceHistory", JSON.stringify(items));
   renderHistory();
 }
 
 async function translate(text) {
+  const sourceLang = $("language").value;
   $("translated").textContent = "Sedang menerjemahkan…";
 
   try {
-    const r = await fetch(apiBase + "/api/translate", {
+    const r = await fetch(`${apiBase}/api/translate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
         text,
-        source: $("language").value === "auto"
-          ? "auto"
-          : $("language").value,
+        source: sourceLang,
         target: "id"
       })
     });
 
-    const d = await r.json();
-
-    if (!r.ok) {
-      throw Error(d.error || "Layanan terjemahan belum tersedia");
+    const raw = await r.text();
+    let d = {};
+    try {
+      d = raw ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error(`Respons server tidak valid (${r.status})`);
     }
 
-    lastTranslation = d.translation;
+    if (!r.ok) {
+      throw new Error(d.error || "Layanan terjemahan belum tersedia");
+    }
+
+    lastTranslation = (d.translation || "").trim();
+    if (!lastTranslation) {
+      throw new Error("Hasil terjemahan kosong");
+    }
+
     $("translated").textContent = lastTranslation;
-    $("speak").disabled = !lastTranslation;
-
-    if (lastTranslation) save(text, lastTranslation);
-
+    $("speak").disabled = false;
+    save(text, lastTranslation);
   } catch (e) {
     $("translated").textContent =
       "Ucapan sudah tertangkap, tetapi layanan terjemahan belum tersedia.";
@@ -111,17 +112,17 @@ function setActive(v) {
   $("mic").classList.toggle("active", v);
   $("bars").classList.toggle("active", v);
 
-  $("status").textContent =
-    v ? "Mikrofon aktif" : "Siap mendengarkan";
+  $("status").textContent = v ? "Mikrofon aktif" : "Siap mendengarkan";
+  $("micLabel").textContent = v ? "Sedang mendengarkan…" : "Tekan untuk berbicara";
+}
 
-  $("micLabel").textContent =
-    v ? "Sedang mendengarkan…" : "Tekan untuk berbicara";
+function getSpeechLang(selectedLang) {
+  if (selectedLang === "auto") return "id-ID";
+  return codes[selectedLang] || "id-ID";
 }
 
 function start() {
-  const SR =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SR) {
     $("notice").textContent =
@@ -130,8 +131,7 @@ function start() {
   }
 
   rec = new SR();
-
-  rec.lang = "id-ID";
+  rec.lang = getSpeechLang($("language").value);
   rec.continuous = false;
   rec.interimResults = false;
   rec.maxAlternatives = 1;
@@ -141,18 +141,16 @@ function start() {
     setActive(true);
   };
 
-  rec.onresult = e => {
+  rec.onresult = (e) => {
     const text = e.results[0][0].transcript.trim();
-
     if (text) {
       $("heard").textContent = text;
       translate(text);
     }
   };
 
-  rec.onerror = e => {
-    $("notice").textContent =
-      "Kesalahan pengenalan suara: " + e.error;
+  rec.onerror = (e) => {
+    $("notice").textContent = "Kesalahan pengenalan suara: " + e.error;
     setActive(false);
   };
 
@@ -168,9 +166,8 @@ function start() {
   }
 }
 
-// Tombol mikrofon
 $("mic").addEventListener("click", () => {
-  if (active) {
+  if (active && rec) {
     try {
       rec.stop();
     } catch (e) {}
@@ -180,7 +177,6 @@ $("mic").addEventListener("click", () => {
   }
 });
 
-// Tombol suara hasil terjemahan
 $("speak").onclick = () => {
   if (!lastTranslation || !window.speechSynthesis) return;
 
@@ -193,26 +189,19 @@ $("speak").onclick = () => {
   speechSynthesis.speak(u);
 };
 
-// Tombol hapus ucapan
 $("clear").onclick = () => {
-  $("heard").textContent =
-    "Ucapan yang dikenali akan muncul di sini…";
-
-  $("translated").textContent =
-    "Terjemahan akan muncul di sini.";
-
+  $("heard").textContent = "Ucapan yang dikenali akan muncul di sini…";
+  $("translated").textContent = "Terjemahan akan muncul di sini.";
   lastTranslation = "";
   $("speak").disabled = true;
 };
 
-// Hapus riwayat
 $("clearHistory").onclick = () => {
   items = [];
   localStorage.removeItem("originVoiceHistory");
   renderHistory();
 };
 
-// Pilihan bahasa
 $("language").onchange = () => {
   $("notice").textContent =
     "Bahasa dipilih: " +
